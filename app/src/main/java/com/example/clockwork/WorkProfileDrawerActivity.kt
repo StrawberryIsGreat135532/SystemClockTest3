@@ -82,7 +82,8 @@ class WorkProfileDrawerActivity : AppCompatActivity() {
         val prefs = getSharedPreferences(ClockWidgetProvider.PREFS, MODE_PRIVATE)
         val lastTap = prefs.getLong(ClockWidgetProvider.KEY_LAST_TAP, 0L)
         val step = prefs.getInt(ClockWidgetProvider.KEY_STEP, 0)
-        val valid = (step == 3) && (System.currentTimeMillis() - lastTap <= ClockWidgetProvider.TIMEOUT_MS)
+        val valid = (step == ClockWidgetProvider.STEP_OPEN_ARMED) &&
+            (System.currentTimeMillis() - lastTap <= ClockWidgetProvider.TIMEOUT_MS)
 
         ClockWidgetProvider.resetAndRefresh(this)
 
@@ -175,8 +176,8 @@ class WorkProfileDrawerActivity : AppCompatActivity() {
         try {
             startActivity(i)
             overridePendingTransition(0, 0)
-        } catch (_: Exception) {
-            Toast.makeText(this, "Work bridge unavailable", Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Bridge error: ${e.javaClass.simpleName}", Toast.LENGTH_LONG).show()
         }
     }
 
