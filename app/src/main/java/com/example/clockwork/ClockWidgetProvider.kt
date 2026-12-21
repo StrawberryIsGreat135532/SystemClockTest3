@@ -20,9 +20,16 @@ class ClockWidgetProvider : AppWidgetProvider() {
         const val KEY_LAST_TAP = "last_tap"
         const val TIMEOUT_MS = 5000L
 
+        const val STEP_IDLE = 0
+        const val STEP_OPEN_1 = 1
+        const val STEP_OPEN_2 = 2
+        const val STEP_OPEN_ARMED = 3
+        const val STEP_TOGGLE_1 = 10
+        const val STEP_TOGGLE_ARMED = 11
+
         fun resetAndRefresh(context: Context) {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .putInt(KEY_STEP, 0)
+                .putInt(KEY_STEP, STEP_IDLE)
                 .putLong(KEY_LAST_TAP, 0L)
                 .apply()
             updateAllWidgets(context)
@@ -38,25 +45,35 @@ class ClockWidgetProvider : AppWidgetProvider() {
 
         private fun updateWidget(context: Context, mgr: AppWidgetManager, widgetId: Int) {
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            val step = prefs.getInt(KEY_STEP, 0)
+            val step = prefs.getInt(KEY_STEP, STEP_IDLE)
             val views = RemoteViews(context.packageName, R.layout.widget_clock)
 
-            val hourPendingIntent = if (step == 3) {
-                val launchIntent = Intent(context, WorkProfileDrawerActivity::class.java).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                }
-                PendingIntent.getActivity(
-                    context, 100, launchIntent,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                )
+            val hourIntent = if (step == STEP_OPEN_ARMED) {
+                activityIntent(context, WorkProfileDrawerActivity::class.java, 100)
             } else {
                 broadcastIntent(context, ACTION_TAP_HOUR, 1)
             }
 
-            views.setOnClickPendingIntent(R.id.clock_hour, hourPendingIntent)
-            views.setOnClickPendingIntent(R.id.clock_minute, broadcastIntent(context, ACTION_TAP_MINUTE, 2))
+            val minuteIntent = if (step == STEP_TOGGLE_ARMED) {
+                activityIntent(context, QuickToggleActivity::class.java, 101)
+            } else {
+                broadcastIntent(context, ACTION_TAP_MINUTE, 2)
+            }
+
+            views.setOnClickPendingIntent(R.id.clock_hour, hourIntent)
+            views.setOnClickPendingIntent(R.id.clock_minute, minuteIntent)
             views.setOnClickPendingIntent(R.id.clock_date, broadcastIntent(context, ACTION_TAP_DATE, 3))
             mgr.updateAppWidget(widgetId, views)
+        }
+
+        private fun activityIntent(context: Context, cls: Class<*>, reqCode: Int): PendingIntent {
+            val launch = Intent(context, cls).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+            return PendingIntent.getActivity(
+                context, reqCode, launch,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
         }
 
         private fun broadcastIntent(context: Context, action: String, reqCode: Int): PendingIntent {
@@ -80,18 +97,19 @@ class ClockWidgetProvider : AppWidgetProvider() {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
         val lastTap = prefs.getLong(KEY_LAST_TAP, 0L)
-        var step = if (now - lastTap > TIMEOUT_MS) 0 else prefs.getInt(KEY_STEP, 0)
+        val prevStep = if (now - lastTap > TIMEOUT_MS) STEP_IDLE else prefs.getInt(KEY_STEP, STEP_IDLE)
 
-        step = when {
-            step == 0 && action == ACTION_TAP_HOUR -> 1
-            step == 1 && action == ACTION_TAP_MINUTE -> 2
-            step == 2 && action == ACTION_TAP_DATE -> 3
-            action == ACTION_TAP_HOUR -> 1
-            else -> 0
+        val nextStep = when {
+            prevStep == STEP_OPEN_1 && action == ACTION_TAP_MINUTE -> STEP_OPEN_2
+            prevStep == STEP_OPEN_2 && action == ACTION_TAP_DATE -> STEP_OPEN_ARMED
+            prevStep == STEP_TOGGLE_1 && action == ACTION_TAP_DATE -> STEP_TOGGLE_ARMED
+            action == ACTION_TAP_HOUR -> STEP_OPEN_1
+            action == ACTION_TAP_DATE -> STEP_TOGGLE_1
+            else -> STEP_IDLE
         }
 
         prefs.edit()
-            .putInt(KEY_STEP, step)
+            .putInt(KEY_STEP, nextStep)
             .putLong(KEY_LAST_TAP, now)
             .apply()
 
