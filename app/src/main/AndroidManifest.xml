@@ -1,9 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <permission
-        android:name="com.example.clockwork.BRIDGE_PERM"
-        android:protectionLevel="signature" />
-    <uses-permission android:name="com.example.clockwork.BRIDGE_PERM" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
 
@@ -12,20 +8,35 @@
         android:label="Clock"
         android:theme="@style/Theme.ClockWork">
 
-        <!-- Hidden Work Profile Drawer (NO LAUNCHER icon) -->
         <activity
             android:name=".WorkProfileDrawerActivity"
             android:excludeFromRecents="true"
             android:exported="false" />
 
-        <!-- Cross-profile bridge (enabled ONLY inside the Work Profile) -->
+        <activity
+            android:name=".QuickToggleActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <activity
+            android:name=".ProvisionSuccessActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.app.action.PROVISIONING_SUCCESSFUL" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name=".WorkBridgeActivity"
             android:enabled="false"
             android:excludeFromRecents="true"
             android:exported="true"
             android:noHistory="true"
-            android:permission="com.example.clockwork.BRIDGE_PERM"
             android:theme="@android:style/Theme.Translucent.NoTitleBar">
             <intent-filter>
                 <action android:name="com.example.clockwork.ACTION_WORK_BRIDGE" />
@@ -33,7 +44,6 @@
             </intent-filter>
         </activity>
 
-        <!-- Single Clock Widget -->
         <receiver
             android:name=".ClockWidgetProvider"
             android:exported="true"
@@ -46,7 +56,6 @@
                 android:resource="@xml/clock_widget_info" />
         </receiver>
 
-        <!-- Profile Owner Device Admin Receiver -->
         <receiver
             android:name=".WorkAdminReceiver"
             android:exported="true"
@@ -56,6 +65,7 @@
                 android:resource="@xml/device_admin" />
             <intent-filter>
                 <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+                <action android:name="android.app.action.PROFILE_PROVISIONING_COMPLETE" />
             </intent-filter>
         </receiver>
 
