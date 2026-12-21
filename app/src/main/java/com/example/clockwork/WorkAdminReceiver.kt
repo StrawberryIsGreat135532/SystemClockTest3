@@ -9,24 +9,34 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 
 class WorkAdminReceiver : DeviceAdminReceiver() {
+
+    companion object {
+        fun finalizeWorkProfile(context: Context) {
+            val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+            val admin = ComponentName(context, WorkAdminReceiver::class.java)
+            if (!dpm.isProfileOwnerApp(context.packageName)) return
+
+            dpm.setProfileName(admin, "Work")
+            dpm.setProfileEnabled(admin)
+
+            context.packageManager.setComponentEnabledSetting(
+                ComponentName(context, WorkBridgeActivity::class.java),
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                PackageManager.DONT_KILL_APP
+            )
+
+            val filter = IntentFilter(WorkBridgeActivity.ACTION_BRIDGE).apply {
+                addCategory(Intent.CATEGORY_DEFAULT)
+            }
+            dpm.addCrossProfileIntentFilter(
+                admin,
+                filter,
+                DevicePolicyManager.FLAG_PARENT_CAN_ACCESS_MANAGED
+            )
+        }
+    }
+
     override fun onProfileProvisioningComplete(context: Context, intent: Intent) {
-        val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
-        val admin = ComponentName(context, WorkAdminReceiver::class.java)
-
-        dpm.setProfileName(admin, "Work")
-        dpm.setProfileEnabled(admin)
-
-        // Enable bridge ONLY inside the Work Profile so personal-side intents forward cleanly
-        context.packageManager.setComponentEnabledSetting(
-            ComponentName(context, WorkBridgeActivity::class.java),
-            PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-            PackageManager.DONT_KILL_APP
-        )
-
-        dpm.addCrossProfileIntentFilter(
-            admin,
-            IntentFilter(WorkBridgeActivity.ACTION_BRIDGE),
-            DevicePolicyManager.FLAG_PARENT_CAN_ACCESS_MANAGED
-        )
+        finalizeWorkProfile(context)
     }
 }
