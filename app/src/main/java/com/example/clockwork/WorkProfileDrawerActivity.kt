@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.CrossProfileApps
 import android.content.pm.LauncherApps
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -94,6 +95,12 @@ class WorkProfileDrawerActivity : AppCompatActivity() {
         }
 
         setContentView(R.layout.activity_work_drawer)
+
+        packageManager.setComponentEnabledSetting(
+            ComponentName(this, InitWorkActivity::class.java),
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+            PackageManager.DONT_KILL_APP
+        )
 
         tvStatus = findViewById(R.id.tv_status)
         btnSetup = findViewById(R.id.btn_setup)
@@ -185,6 +192,15 @@ class WorkProfileDrawerActivity : AppCompatActivity() {
             startActivity(i)
             overridePendingTransition(0, 0)
         } catch (e: Exception) {
+            val work = cpa?.targetUserProfiles?.firstOrNull()
+            if (cpa != null && work != null) {
+                try {
+                    cpa.startMainActivity(ComponentName(this, InitWorkActivity::class.java), work)
+                    Toast.makeText(this, "Activating Work bridge—reopen drawer!", Toast.LENGTH_LONG).show()
+                    return
+                } catch (_: Exception) {
+                }
+            }
             Toast.makeText(this, "Bridge error: ${e.javaClass.simpleName}", Toast.LENGTH_LONG).show()
         }
     }
