@@ -36,6 +36,10 @@ class WorkAdminReceiver : DeviceAdminReceiver() {
         }
     }
 
+    override fun onEnabled(context: Context, intent: Intent) {
+        finalizeWorkProfile(context)
+    }
+
     override fun onProfileProvisioningComplete(context: Context, intent: Intent) {
         finalizeWorkProfile(context)
     }
