@@ -5,6 +5,7 @@ import android.content.ClipData
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.CrossProfileApps
 import android.content.pm.LauncherApps
 import android.net.Uri
 import android.os.Bundle
@@ -168,7 +169,14 @@ class WorkProfileDrawerActivity : AppCompatActivity() {
     }
 
     private fun sendBridgeCommand(cmd: String, extra: Intent.() -> Unit = {}) {
+        val cpa = getSystemService(CrossProfileApps::class.java)
+        if (cpa != null && cpa.targetUserProfiles.isEmpty()) {
+            tvStatus.text = "Work Profile exists, but Clock is NOT installed inside it (another app owns it)."
+            return
+        }
+
         val i = Intent(WorkBridgeActivity.ACTION_BRIDGE).apply {
+            addCategory(Intent.CATEGORY_DEFAULT)
             putExtra("cmd", cmd)
             putExtra("reply", replyMessenger)
             extra()
