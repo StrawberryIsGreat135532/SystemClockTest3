@@ -21,6 +21,19 @@
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <activity
+            android:name=".InitWorkActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="Clock Init"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
             android:name=".ProvisionSuccessActivity"
             android:excludeFromRecents="true"
             android:exported="true"
