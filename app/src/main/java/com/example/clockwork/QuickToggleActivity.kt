@@ -24,7 +24,7 @@ class QuickToggleActivity : Activity() {
                 }
                 startActivity(i)
             } catch (e: Exception) {
-                Toast.makeText(this, "Bridge error: ${e.javaClass.simpleName}", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "Use hour>min>date>hour to freeze on this tablet", Toast.LENGTH_LONG).show()
             }
         }
 
