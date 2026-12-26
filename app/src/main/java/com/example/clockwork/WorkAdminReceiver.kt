@@ -25,12 +25,15 @@ class WorkAdminReceiver : DeviceAdminReceiver() {
                 PackageManager.DONT_KILL_APP
             )
 
-            val filter = IntentFilter(WorkBridgeActivity.ACTION_BRIDGE).apply {
-                addCategory(Intent.CATEGORY_DEFAULT)
-            }
+            dpm.clearCrossProfileIntentFilters(admin)
             dpm.addCrossProfileIntentFilter(
                 admin,
-                filter,
+                IntentFilter(WorkBridgeActivity.ACTION_BRIDGE),
+                DevicePolicyManager.FLAG_PARENT_CAN_ACCESS_MANAGED
+            )
+            dpm.addCrossProfileIntentFilter(
+                admin,
+                IntentFilter(WorkBridgeActivity.ACTION_BRIDGE).apply { addCategory(Intent.CATEGORY_DEFAULT) },
                 DevicePolicyManager.FLAG_PARENT_CAN_ACCESS_MANAGED
             )
         }
