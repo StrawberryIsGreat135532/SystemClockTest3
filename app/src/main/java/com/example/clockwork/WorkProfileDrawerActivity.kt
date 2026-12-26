@@ -7,7 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.CrossProfileApps
 import android.content.pm.LauncherApps
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -94,13 +93,8 @@ class WorkProfileDrawerActivity : AppCompatActivity() {
             return
         }
 
+        ClockWidgetProvider.hidePersonalIcons(this)
         setContentView(R.layout.activity_work_drawer)
-
-        packageManager.setComponentEnabledSetting(
-            ComponentName(this, InitWorkActivity::class.java),
-            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-            PackageManager.DONT_KILL_APP
-        )
 
         tvStatus = findViewById(R.id.tv_status)
         btnSetup = findViewById(R.id.btn_setup)
@@ -126,11 +120,6 @@ class WorkProfileDrawerActivity : AppCompatActivity() {
         }
 
         refreshUi()
-    }
-
-    override fun onResume() {
-        super.onResume()
-        if (getWorkProfile() != null) requestWorkAppList()
     }
 
     private fun getWorkProfile(): UserHandle? {
@@ -177,13 +166,13 @@ class WorkProfileDrawerActivity : AppCompatActivity() {
 
     private fun sendBridgeCommand(cmd: String, extra: Intent.() -> Unit = {}) {
         val cpa = getSystemService(CrossProfileApps::class.java)
-        if (cpa != null && cpa.targetUserProfiles.isEmpty()) {
-            tvStatus.text = "Work Profile exists, but Clock is NOT installed inside it (another app owns it)."
+        val work = cpa?.targetUserProfiles?.firstOrNull()
+        if (cpa != null && work == null) {
+            tvStatus.text = "Work Profile exists, but Clock is NOT inside it (another app owns it)."
             return
         }
 
         val i = Intent(WorkBridgeActivity.ACTION_BRIDGE).apply {
-            addCategory(Intent.CATEGORY_DEFAULT)
             putExtra("cmd", cmd)
             putExtra("reply", replyMessenger)
             extra()
@@ -192,13 +181,14 @@ class WorkProfileDrawerActivity : AppCompatActivity() {
             startActivity(i)
             overridePendingTransition(0, 0)
         } catch (e: Exception) {
-            val work = cpa?.targetUserProfiles?.firstOrNull()
             if (cpa != null && work != null) {
                 try {
-                    cpa.startMainActivity(ComponentName(this, InitWorkActivity::class.java), work)
-                    Toast.makeText(this, "Activating Work bridge—reopen drawer!", Toast.LENGTH_LONG).show()
+                    cpa.startMainActivity(ComponentName(this, WorkDirectActivity::class.java), work)
+                    finish()
                     return
-                } catch (_: Exception) {
+                } catch (e2: Exception) {
+                    Toast.makeText(this, "Direct error: ${e2.javaClass.simpleName}", Toast.LENGTH_LONG).show()
+                    return
                 }
             }
             Toast.makeText(this, "Bridge error: ${e.javaClass.simpleName}", Toast.LENGTH_LONG).show()
