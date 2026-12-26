@@ -21,12 +21,10 @@
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <activity
-            android:name=".InitWorkActivity"
+            android:name=".WorkDirectActivity"
             android:excludeFromRecents="true"
             android:exported="true"
-            android:label="Clock Init"
-            android:noHistory="true"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            android:label="Clock">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -46,7 +44,7 @@
 
         <activity
             android:name=".WorkBridgeActivity"
-            android:enabled="false"
+            android:enabled="true"
             android:excludeFromRecents="true"
             android:exported="true"
             android:noHistory="true"
