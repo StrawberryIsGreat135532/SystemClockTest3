@@ -1,11 +1,13 @@
 package com.example.clockwork
 
 import android.app.PendingIntent
+import android.app.admin.DevicePolicyManager
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.widget.RemoteViews
 
 class ClockWidgetProvider : AppWidgetProvider() {
@@ -26,6 +28,19 @@ class ClockWidgetProvider : AppWidgetProvider() {
         const val STEP_OPEN_ARMED = 3
         const val STEP_TOGGLE_1 = 10
         const val STEP_TOGGLE_ARMED = 11
+
+        fun hidePersonalIcons(context: Context) {
+            val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+            if (dpm.isProfileOwnerApp(context.packageName)) return
+            val pm = context.packageManager
+            for (cls in listOf(WorkDirectActivity::class.java, WorkBridgeActivity::class.java)) {
+                pm.setComponentEnabledSetting(
+                    ComponentName(context, cls),
+                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                    PackageManager.DONT_KILL_APP
+                )
+            }
+        }
 
         fun resetAndRefresh(context: Context) {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
@@ -85,7 +100,13 @@ class ClockWidgetProvider : AppWidgetProvider() {
         }
     }
 
+    override fun onEnabled(context: Context) {
+        super.onEnabled(context)
+        hidePersonalIcons(context)
+    }
+
     override fun onUpdate(context: Context, mgr: AppWidgetManager, appWidgetIds: IntArray) {
+        hidePersonalIcons(context)
         for (id in appWidgetIds) updateWidget(context, mgr, id)
     }
 
